@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>URL Shortner</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <h1>URL Shortner</h1>
+    <form action="" id="shorten-form">
+      <div>
+        <label for="url" id="url">Enter Main URL</label>
+        <input type="text" name="url" id="url" />
+      </div>
+      <div>
+        <label for="short_url" id="short_url">Enter Short Url</label>
+        <input type="text" name="short_url" id="short_url" />
+      </div>
+      <button type="submit">Generate URL</button>
+    </form>
+
+    <div class="url-container">
+      <h1>Links</h1>
+      <ul id="shortend-url"></ul>
+      <button id="clearButton">Clear</button>
+    </div>
+
+    <script>
+      const displayShortUrls = async (val) => {
+        try {
+          const links = await (await fetch("/links")).json();
+          const list = document.getElementById("shortend-url");
+          list.innerHTML = "";
+
+          for (const [shortCode, URL] of Object.entries(links)) {
+            const li = document.createElement("li");
+            li.innerHTML = `<a href=${shortCode}>
+                ${window.location.origin}/${shortCode}
+              </a> -> ${URL}`;
+            list.appendChild(li);
+          }
+        } catch (error) {
+          console.error(error);
+        }
+      };
+      document
+        .getElementById("shorten-form")
+        .addEventListener("submit", async (event) => {
+          event.preventDefault();
+
+          const formData = new FormData(event.target);
+          const url = formData.get("url");
+          const shortCode = formData.get("short_url");
+
+          try {
+            const response = await fetch("/shortenURL", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ url, shortCode }),
+            });
+            if (response.ok) {
+              displayShortUrls();
+              alert("Form Submitted Successfully");
+              event.target.reset();
+            } else {
+              alert(await response.text());
+            }
+          } catch (err) {
+            console.error(err);
+          }
+        });
+
+      document
+        .getElementById("clearButton")
+        .addEventListener("click", async (event) => {
+          try {
+            const response = await fetch("/clear");
+            if (response.ok) {
+              alert("All links deleted successfully");
+              const list = document.getElementById("shortend-url");
+              list.innerHTML = "";
+            } else {
+              alert(await response.text());
+            }
+          } catch (error) {
+            alert(error.message);
+          }
+        });
+      displayShortUrls();
+    </script>
+  </body>
+</html>
